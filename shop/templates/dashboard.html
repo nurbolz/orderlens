@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block body %}
+<p>Период: <a href="?days=7">7 дней</a> | <a href="?days=30">30 дней</a> | <a href="?days=all">всё время</a>
+(выбрано: {% if days == "all" %}всё время{% else %}{{ days }} дн.{% endif %})</p>
+<p>Чистая прибыль</p><p class="profit {% if profit < 0 %}minus{% endif %}">{{ profit|floatformat:"-2" }} сом</p>
+<table>
+<tr><td>Выручка<td>{{ revenue|floatformat:"-2" }}
+<tr><td>Себестоимость проданного<td>{{ cogs|floatformat:"-2" }}
+<tr><td>Дополнительные расходы<td>{{ extra|floatformat:"-2" }}
+<tr><td>Продаж<td>{{ orders }}</table>
+<h2>Самые прибыльные товары</h2><p>Без учёта дополнительных расходов.</p>
+<table>{% for t in top %}<tr><td>{{ t.product__name }}<td>{{ t.profit|floatformat:"-2" }} сом
+{% empty %}<tr><td>Пока нет продаж. <a href="/products/">Добавьте товар</a>, затем продажу.{% endfor %}</table>
+{% endblock %}
