@@ -1,5 +1,6 @@
 @echo off
-set TELEGRAM_TOKEN=9126357223:AAF1XJ7mOXvi1pP1AaaKWx7RR_kC9YcY0Z8
+cd /d "%~dp0"
+set TELEGRAM_TOKEN=ваш_токен
 set OWNER_ID=1838226550
-start cmd /k python manage.py runserver
-python manage.py runbot
+start "Сайт" cmd /k python manage.py runserver
+start "Бот" cmd /k python manage.py runbot
