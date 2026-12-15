@@ -19,3 +19,4 @@ else:
 LANGUAGE_CODE = "ru"
 TIME_ZONE = "Asia/Bishkek"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+USE_THOUSAND_SEPARATOR = True

@@ -18,18 +18,45 @@ def totals(sales, expenses):
     extra = expenses.aggregate(t=Sum("amount"))["t"] or 0
     return {"revenue": revenue, "cogs": cogs, "extra": extra, "profit": revenue - cogs - extra}
 
+def pct(cur, prev):
+    return round((float(cur) - float(prev)) / abs(float(prev)) * 100) if prev else None
+
+def daily_profit(sales, expenses, start, end):
+    p = {}
+    for r in sales.values("date").annotate(v=Sum((F("price") - F("cost")) * F("quantity"))):
+        p[r["date"]] = p.get(r["date"], 0) + r["v"]
+    for r in expenses.values("date").annotate(v=Sum("amount")):
+        p[r["date"]] = p.get(r["date"], 0) - r["v"]
+    days = [start + timedelta(i) for i in range((end - start).days + 1)] if start else sorted(p)
+    return [{"d": d.strftime("%d.%m"), "v": float(p.get(d, 0))} for d in days]
+
 def dashboard(request):
     days = request.GET.get("days", "30")
-    sales, expenses = Sale.objects.filter(status__in=COUNTED), Expense.objects.all()
+    today = timezone.localdate()
+    all_sales, all_exp = Sale.objects.filter(status__in=COUNTED), Expense.objects.all()
+    start, prev = None, None
+    sales, expenses = all_sales, all_exp
     if days in ("7", "30"):
-        today = timezone.localdate()
-        period = (today - timedelta(days=int(days) - 1), today)
-        sales, expenses = sales.filter(date__range=period), expenses.filter(date__range=period)
-    top = (sales.values("product__name")
-           .annotate(profit=Sum((F("price") - F("cost")) * F("quantity")))
-           .order_by("-profit")[:5])
-    return render(request, "dashboard.html", {**totals(sales, expenses), "days": days,
-                  "orders": sales.count(), "top": top})
+        n = int(days)
+        start = today - timedelta(days=n - 1)
+        sales, expenses = all_sales.filter(date__range=(start, today)), all_exp.filter(date__range=(start, today))
+        pr = (start - timedelta(days=n), start - timedelta(days=1))
+        ps, pe = all_sales.filter(date__range=pr), all_exp.filter(date__range=pr)
+        if ps.exists() or pe.exists():
+            prev = totals(ps, pe)
+    else:
+        days = "all"
+    cur = totals(sales, expenses)
+    top = list(sales.values("product__name").annotate(
+        qty=Sum("quantity"), revenue=Sum(F("price") * F("quantity")),
+        profit=Sum((F("price") - F("cost")) * F("quantity"))).order_by("-profit")[:5])
+    best = top[0]["profit"] if top else 0
+    for t in top:
+        t["w"] = int(t["profit"] / best * 100) if best > 0 and t["profit"] > 0 else 0
+    return render(request, "dashboard.html", {**cur, "days": days, "orders": sales.count(), "top": top,
+        "series": daily_profit(sales, expenses, start, today),
+        "ch_profit": pct(cur["profit"], prev["profit"]) if prev else None,
+        "ch_revenue": pct(cur["revenue"], prev["revenue"]) if prev else None})
 
 def save_page(request, form, title, rows, kind):
     if request.method == "POST" and form.is_valid():

@@ -1,10 +1,19 @@
-{% extends "base.html" %}{% block body %}<h1>{{ title }}</h1>
-{% if kind == "sales" %}<p>Заказы из Telegram приходят со статусом «Новый». В прибыль идут только подтверждённые и доставленные.</p>{% endif %}
-<form method="post">{% csrf_token %}{{ form.as_p }}<button>Сохранить</button></form>
-<table>{% for r in rows %}<tr><td>
-{% if kind == "products" %}<a href="{% url 'product_edit' r.pk %}">{{ r.name }}</a><td>цена {{ r.price }}, себест. {{ r.cost }}
-{% elif kind == "sales" %}{{ r.date }} {{ r.product }} × {{ r.quantity }}{% if r.customer_name %}<br><small>{{ r.customer_name }}, {{ r.phone }} ({{ r.source }})</small>{% endif %}<td>{{ r.total }} сом
-<td><form method="post" action="{% url 'set_status' r.pk %}">{% csrf_token %}<select name="status" onchange="this.form.submit()">{% for v, l in r.STATUSES %}<option value="{{ v }}" {% if v == r.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>
-{% else %}{{ r.date }} {{ r.category }}<td>{{ r.amount }} сом{% endif %}
-<td><form method="post" action="{% url 'delete' kind r.pk %}">{% csrf_token %}<button>Удалить</button></form>
-{% empty %}<tr><td>Пока пусто. Заполните форму выше.{% endfor %}</table>{% endblock %}
+{% extends "base.html" %}{% block body %}
+<div class="head"><h1>{{ title }}</h1></div>
+{% if kind == "sales" %}<p class="hint">Заказы из Telegram приходят со статусом «Новый». В прибыль идут только подтверждённые и доставленные.</p>{% endif %}
+<div class="grid2">
+<div class="card"><h2>{% if form.instance.pk %}Редактирование{% else %}Добавить{% endif %}</h2>
+<form method="post" class="form">{% csrf_token %}{{ form.as_p }}<button class="btn">Сохранить</button>{% if form.instance.pk %} <a href="{% url kind %}"><u>Отмена</u></a>{% endif %}</form></div>
+<div class="card"><div class="tw"><table><thead><tr>
+{% if kind == "products" %}<th>Название<th class="num">Цена<th class="num">Себестоимость
+{% elif kind == "sales" %}<th>Заказ<th class="num">Сумма<th>Статус
+{% else %}<th>Расход<th class="num">Сумма{% endif %}<th></thead><tbody>
+{% for r in rows %}<tr>
+{% if kind == "products" %}<td><a href="{% url 'product_edit' r.pk %}"><b>{{ r.name }}</b></a><td class="num">{{ r.price|floatformat:"-2g" }}<td class="num">{{ r.cost|floatformat:"-2g" }}
+{% elif kind == "sales" %}<td><b>{{ r.product }}</b> × {{ r.quantity }}<div class="chg">{{ r.date|date:"d.m.Y" }}{% if r.customer_name %} · {{ r.customer_name }}, {{ r.phone }} ({{ r.source }}){% endif %}</div>
+<td class="num">{{ r.total|floatformat:"-2g" }}
+<td><form method="post" action="{% url 'set_status' r.pk %}">{% csrf_token %}<select name="status" class="st st-{{ r.status }}" onchange="this.form.submit()">{% for v, l in r.STATUSES %}<option value="{{ v }}" {% if v == r.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>
+{% else %}<td><b>{{ r.category }}</b><div class="chg">{{ r.date|date:"d.m.Y" }}</div><td class="num">{{ r.amount|floatformat:"-2g" }}{% endif %}
+<td class="num"><form method="post" action="{% url 'delete' kind r.pk %}" onsubmit="return confirm('Удалить запись?')">{% csrf_token %}<button class="btn sm">Удалить</button></form>
+{% empty %}<tr><td colspan="5" class="empty">Пока пусто. Заполните форму слева.{% endfor %}</tbody></table></div></div></div>
+{% endblock %}

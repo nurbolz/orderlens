@@ -1,11 +1,69 @@
 <!doctype html><html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>OrderLens</title>
 <style>
-body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:auto;padding:16px;color:#17302a;background:#f5f8f7}
-nav{display:flex;gap:16px;flex-wrap:wrap;border-bottom:2px solid #17302a;padding-bottom:8px}a{color:#0b6b53}
-input,select,button{font:inherit;padding:6px 10px;max-width:100%}button{cursor:pointer}
-table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px solid #cdd9d5}
-.profit{font-size:3rem;font-weight:700;margin:0}.minus{color:#b3261e}
+:root{--bg:#F5F7F6;--card:#fff;--dk:#183B32;--ac:#2F8F68;--lt:#E5F2EB;--tx:#172B25;--mu:#82918A;--bd:#E5EAE7;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Inter,system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+a{color:inherit;text-decoration:none}
+.top{background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+.top .in{max-width:1080px;margin:auto;padding:0 20px;height:60px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:var(--dk)}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--dk);color:#fff;display:grid;place-items:center;font-style:normal;font-size:14px}
+nav{display:flex;gap:4px}
+nav a{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;color:var(--mu);font-weight:500;transition:.15s}
+nav a:hover{background:var(--bg);color:var(--tx)}nav a.on{background:var(--lt);color:var(--dk)}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{max-width:1080px;margin:auto;padding:28px 20px 60px}
+h1{font-size:22px;margin:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:20px;box-shadow:0 1px 2px rgba(24,59,50,.04)}
+.card h2{font-size:15px;margin:0 0 14px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:3px}
+.seg a{padding:6px 14px;border-radius:8px;color:var(--mu);font-size:14px;transition:.15s}
+.seg a:hover{color:var(--tx)}.seg a.on{background:var(--dk);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:16px}
+.m .lb{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:14px}
+.m .ico{width:32px;height:32px;border-radius:9px;background:var(--lt);color:var(--ac);display:grid;place-items:center}
+.m .v{font-size:26px;font-weight:700;margin-top:10px}
+.m.main{background:var(--dk);color:#fff;border-color:var(--dk)}.m.main .lb{color:#B8D4C8}
+.m.main .ico{background:rgba(255,255,255,.12);color:#fff}.m.main .v{font-size:32px}
+.chg{font-size:13px;margin-top:4px;color:var(--mu)}.up{color:var(--ac)}.dn{color:#C0463B}
+.main .up{color:#8FE0B8}.main .dn{color:#FFB4AB}.neg{color:#C0463B}.main .neg{color:#FFB4AB}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--bd)}
+td{padding:12px 10px;border-bottom:1px solid var(--bd)}tbody tr:last-child td{border:0}tbody tr:hover{background:#FAFBFA}
+.num{text-align:right;white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:var(--lt);margin-top:6px}.bar b{display:block;height:100%;border-radius:3px;background:var(--ac)}
+.empty{text-align:center;color:var(--mu);padding:28px 10px}
+.btn{background:var(--dk);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;transition:.15s}.btn:hover{background:var(--ac)}
+.btn.sm{padding:5px 12px;font-size:13px;font-weight:500;background:transparent;color:var(--mu);border:1px solid var(--bd)}.btn.sm:hover{color:#C0463B;border-color:#C0463B}
+input,select{width:100%;font:inherit;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--tx);transition:.15s}
+input:focus,select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px var(--lt)}
+.form p{margin:0 0 14px}.form label{display:block;font-size:13px;color:var(--mu);margin-bottom:4px}
+.errorlist{color:#C0463B;list-style:none;padding:0;margin:0 0 4px;font-size:13px}
+.grid2{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+.st{width:auto;padding:4px 10px;font-size:13px;border-radius:20px;font-weight:500;border:0;cursor:pointer}
+.st-new{background:#FFF4D6;color:#8A6100}.st-confirmed,.st-delivered{background:var(--lt);color:var(--dk)}.st-canceled{background:#FBE4E1;color:#A5362C}
+.hint{color:var(--mu);font-size:14px;margin:-8px 0 16px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+@media(max-width:720px){.top .in{height:54px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);justify-content:space-around;padding:6px;z-index:6}
+nav a{flex-direction:column;gap:2px;font-size:11px;padding:6px 10px}main{padding-bottom:90px}}
 </style>
-<nav><b>OrderLens</b><a href="/">Главная</a><a href="/products/">Товары</a><a href="/sales/">Продажи</a><a href="/expenses/">Расходы</a></nav>
-{% block body %}{% endblock %}</html>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14h2"/></symbol>
+<symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></symbol>
+</defs></svg>
+<header class="top"><div class="in"><a class="brand" href="/"><i>O</i>OrderLens</a>
+{% with n=request.resolver_match.url_name %}<nav>
+<a href="/" class="{% if n == 'dashboard' %}on{% endif %}"><svg class="ic"><use href="#i-home"/></svg>Главная</a>
+<a href="/products/" class="{% if n == 'products' or n == 'product_edit' %}on{% endif %}"><svg class="ic"><use href="#i-box"/></svg>Товары</a>
+<a href="/sales/" class="{% if n == 'sales' %}on{% endif %}"><svg class="ic"><use href="#i-cart"/></svg>Продажи</a>
+<a href="/expenses/" class="{% if n == 'expenses' %}on{% endif %}"><svg class="ic"><use href="#i-wallet"/></svg>Расходы</a>
+</nav>{% endwith %}</div></header>
+<main>{% block body %}{% endblock %}</main></html>

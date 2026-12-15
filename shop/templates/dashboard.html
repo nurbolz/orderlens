@@ -1,13 +1,39 @@
 {% extends "base.html" %}{% block body %}
-<p>Период: <a href="?days=7">7 дней</a> | <a href="?days=30">30 дней</a> | <a href="?days=all">всё время</a>
-(выбрано: {% if days == "all" %}всё время{% else %}{{ days }} дн.{% endif %})</p>
-<p>Чистая прибыль</p><p class="profit {% if profit < 0 %}minus{% endif %}">{{ profit|floatformat:"-2" }} сом</p>
-<table>
-<tr><td>Выручка<td>{{ revenue|floatformat:"-2" }}
-<tr><td>Себестоимость проданного<td>{{ cogs|floatformat:"-2" }}
-<tr><td>Дополнительные расходы<td>{{ extra|floatformat:"-2" }}
-<tr><td>Продаж<td>{{ orders }}</table>
-<h2>Самые прибыльные товары</h2><p>Без учёта дополнительных расходов.</p>
-<table>{% for t in top %}<tr><td>{{ t.product__name }}<td>{{ t.profit|floatformat:"-2" }} сом
-{% empty %}<tr><td>Пока нет продаж. <a href="/products/">Добавьте товар</a>, затем продажу.{% endfor %}</table>
-{% endblock %}
+<div class="head"><h1>Главная</h1>
+<div class="seg"><a href="?days=7" class="{% if days == '7' %}on{% endif %}">7 дней</a><a href="?days=30" class="{% if days == '30' %}on{% endif %}">30 дней</a><a href="?days=all" class="{% if days == 'all' %}on{% endif %}">Всё время</a></div></div>
+<div class="cards">
+<div class="card m main"><div class="lb">Чистая прибыль<span class="ico"><svg class="ic"><use href="#i-trend"/></svg></span></div>
+<div class="v {% if profit < 0 %}neg{% endif %}">{{ profit|floatformat:"-2g" }} сом</div>
+{% if ch_profit is not None %}<div class="chg {% if ch_profit >= 0 %}up{% else %}dn{% endif %}">{% if ch_profit >= 0 %}+{% endif %}{{ ch_profit }}% к прошлому периоду</div>{% endif %}</div>
+<div class="card m"><div class="lb">Выручка<span class="ico"><svg class="ic"><use href="#i-coin"/></svg></span></div>
+<div class="v">{{ revenue|floatformat:"-2g" }} сом</div>
+{% if ch_revenue is not None %}<div class="chg {% if ch_revenue >= 0 %}up{% else %}dn{% endif %}">{% if ch_revenue >= 0 %}+{% endif %}{{ ch_revenue }}% к прошлому периоду</div>{% endif %}</div>
+<div class="card m"><div class="lb">Продаж<span class="ico"><svg class="ic"><use href="#i-receipt"/></svg></span></div><div class="v">{{ orders }}</div></div>
+<div class="card m"><div class="lb">Доп. расходы<span class="ico"><svg class="ic"><use href="#i-wallet"/></svg></span></div><div class="v">{{ extra|floatformat:"-2g" }} сом</div></div>
+</div>
+<div class="card" style="margin-bottom:16px"><h2>Динамика прибыли</h2><div id="chart"></div></div>
+<div class="card"><h2>Самые прибыльные товары</h2><div class="tw"><table>
+<thead><tr><th>Товар<th class="num">Продаж<th class="num">Выручка<th class="num">Прибыль</thead><tbody>
+{% for t in top %}<tr><td>{{ t.product__name }}<div class="bar"><b style="width:{{ t.w }}%"></b></div>
+<td class="num">{{ t.qty }}<td class="num">{{ t.revenue|floatformat:"-2g" }}<td class="num"><b>{{ t.profit|floatformat:"-2g" }}</b>
+{% empty %}<tr><td colspan="4" class="empty">Пока нет подтверждённых продаж. <a href="/products/"><u>Добавьте товар</u></a>, затем продажу.{% endfor %}</tbody></table></div>
+<p class="chg">Прибыль по товарам без учёта дополнительных расходов.</p></div>
+{{ series|json_script:"series" }}
+<script>
+(function(){
+const data=JSON.parse(document.getElementById("series").textContent),box=document.getElementById("chart");
+if(!data.length||data.every(p=>p.v===0)){box.innerHTML='<div class="empty">Недостаточно данных для графика.</div>';return}
+const W=640,H=240,L=64,R=16,T=12,B=28,fmt=n=>n.toLocaleString("ru-RU",{maximumFractionDigits:0});
+let lo=Math.min(0,...data.map(p=>p.v)),hi=Math.max(0,...data.map(p=>p.v));if(hi===lo)hi=lo+1;
+const x=i=>data.length>1?L+i*(W-L-R)/(data.length-1):(W+L-R)/2,y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+let g="",pts=data.map((p,i)=>[x(i),y(p.v)]);
+for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#E5EAE7"/><text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="11" fill="#82918A">${fmt(v)}</text>`}
+const step=Math.max(1,Math.ceil(data.length/6));
+data.forEach((p,i)=>{if(i%step===0)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#82918A">${p.d}</text>`});
+let d="M"+pts[0];
+for(let i=0;i<pts.length-1;i++){const a=pts[i-1]||pts[i],b=pts[i],c=pts[i+1],e=pts[i+2]||c;
+d+=`C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}
+const area=pts.length>1?`<path d="${d}L${pts[pts.length-1][0]},${y(0)}L${pts[0][0]},${y(0)}Z" fill="#E5F2EB" opacity=".7"/>`:"";
+box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}${area}<path d="${d}" fill="none" stroke="#2F8F68" stroke-width="2.5" stroke-linecap="round"/>${pts.length<2?`<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4" fill="#2F8F68"/>`:""}</svg>`;
+})();
+</script>{% endblock %}
